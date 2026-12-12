@@ -9,7 +9,8 @@
     * { box-sizing: border-box; }
     body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #0d1117; color: #e6edf3; }
     header { display: flex; justify-content: space-between; align-items: center; padding: 16px 32px; background: #161b22; border-bottom: 1px solid #30363d; }
-    .logo { font-size: 22px; font-weight: 800; letter-spacing: 1px; color: #58a6ff; }
+    .logo { font-size: 22px; font-weight: 800; letter-spacing: 1px; color: #58a6ff; display: flex; align-items: center; gap: 10px; }
+    .logo img { width: 34px; height: 34px; border-radius: 8px; object-fit: cover; }
     .nav-actions { display: flex; gap: 10px; align-items: center; }
     button { cursor: pointer; border: none; border-radius: 6px; padding: 8px 14px; font-weight: 600; background: #21262d; color: #c9d1d9; }
     button:hover { background: #30363d; }
@@ -56,7 +57,7 @@
 </head>
 <body>
   <header>
-    <div class="logo">SKINZONE</div>
+    <div class="logo"><img src="Neon%20Purple%20CS2%20Skin%20Marketplace.png" alt="SKINZONE" />SKINZONE</div>
     <div class="nav-actions">
       <span id="connectionLabel" style="font-size:12px;color:#3fb950;font-weight:600;">Checking...</span>
       <button id="adminShortcut" hidden style="background:#8957e5;color:#fff;">Admin Panel</button>
