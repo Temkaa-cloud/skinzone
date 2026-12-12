@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SKINZONE — CS2 Skin Marketplace</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #0d1117; color: #e6edf3; }
+    header { display: flex; justify-content: space-between; align-items: center; padding: 16px 32px; background: #161b22; border-bottom: 1px solid #30363d; }
+    .logo { font-size: 22px; font-weight: 800; letter-spacing: 1px; color: #58a6ff; }
+    .nav-actions { display: flex; gap: 10px; align-items: center; }
+    button { cursor: pointer; border: none; border-radius: 6px; padding: 8px 14px; font-weight: 600; background: #21262d; color: #c9d1d9; }
+    button:hover { background: #30363d; }
+    .btn-primary { background: #238636; color: #fff; }
+    .btn-primary:hover { background: #2ea043; }
+    .btn-ghost { background: transparent; border: 1px solid #30363d; padding: 4px 8px; font-size: 12px; }
+    .controls { display: flex; flex-wrap: wrap; gap: 12px; padding: 18px 32px; background: #161b22; border-bottom: 1px solid #30363d; align-items: center; }
+    input, select, textarea { padding: 9px 12px; border-radius: 6px; border: 1px solid #30363d; background: #0d1117; color: #fff; width: 100%; }
+    .controls input, .controls select { width: auto; }
+    .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+    .chip.active { background: #1f6feb; color: #fff; }
+    .stats-bar { padding: 12px 32px; font-size: 13px; color: #8b949e; display: flex; justify-content: space-between; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 20px; padding: 20px 32px; }
+    .product-card { background: #161b22; border: 1px solid #30363d; border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; }
+    .product-image { height: 150px; display: flex; align-items: center; justify-content: center; position: relative; background: radial-gradient(circle, var(--glow, #354c44) 0%, #161b22 75%); font-size: 48px; }
+    .product-image img { max-width: 85%; max-height: 85%; object-fit: contain; }
+    .rarity-tag { position: absolute; top: 10px; left: 10px; font-size: 11px; padding: 3px 8px; border-radius: 4px; background: rgba(0,0,0,0.65); }
+    .product-body { padding: 14px; display: flex; flex-direction: column; gap: 6px; }
+    .weapon-label { font-size: 12px; color: #8b949e; }
+    .product-body h3 { margin: 0; font-size: 16px; }
+    .product-meta { display: flex; justify-content: space-between; font-size: 12px; color: #8b949e; }
+    .product-bottom { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
+    .product-price { font-size: 16px; color: #3fb950; }
+    .add-cart { background: #1f6feb; color: #fff; font-size: 12px; }
+    .details-link { background: transparent; color: #58a6ff; font-size: 12px; text-align: left; padding: 4px 0; }
+    .modal, .overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 100; align-items: center; justify-content: center; }
+    .modal.show, .overlay.show { display: flex; }
+    .modal-box { background: #161b22; border: 1px solid #30363d; border-radius: 10px; padding: 24px; max-width: 440px; width: 90%; position: relative; }
+    .cart-drawer { position: fixed; top: 0; right: -380px; width: 360px; height: 100%; background: #161b22; border-left: 1px solid #30363d; z-index: 101; transition: right 0.25s; display: flex; flex-direction: column; padding: 20px; }
+    .cart-drawer.open { right: 0; }
+    #cartItems { flex: 1; overflow-y: auto; margin: 16px 0; }
+    .cart-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #30363d; gap: 8px; }
+    .qty { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+    .qty button { padding: 2px 8px; }
+    #adminView { display: none; padding: 24px 32px; }
+    #adminView.show { display: block; }
+    .admin-grid { display: grid; grid-template-columns: 340px 1fr; gap: 24px; margin-top: 20px; }
+    .card { background: #161b22; border: 1px solid #30363d; border-radius: 10px; padding: 20px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 10px; border-bottom: 1px solid #30363d; }
+    #toast { position: fixed; bottom: 20px; right: 20px; background: #238636; color: #fff; padding: 10px 18px; border-radius: 8px; opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 200; }
+    #toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="logo">SKINZONE</div>
+    <div class="nav-actions">
+      <span id="connectionLabel" style="font-size:12px;color:#3fb950;font-weight:600;">Checking...</span>
+      <button id="adminShortcut" hidden style="background:#8957e5;color:#fff;">Admin Panel</button>
+      <button id="sellInfoBtn">Skin зарах</button>
+      <button id="authBtn">Нэвтрэх</button>
+      <button id="cartBtn">Сагс (<span id="cartCount">0</span>)</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="controls">
+      <input type="text" id="searchInput" placeholder="Зэвсэг, skin хайх..." />
+      <select id="categoryFilter">
+        <option value="all">Бүх төрөл</option>
+        <option value="Rifle">Rifle</option>
+        <option value="Sniper">Sniper</option>
+        <option value="Pistol">Pistol</option>
+        <option value="Knife">Knife</option>
+        <option value="Gloves">Gloves</option>
+      </select>
+      <select id="rarityFilter">
+        <option value="all">Бүх Rarity</option>
+        <option value="Covert">Covert</option>
+        <option value="Classified">Classified</option>
+        <option value="Restricted">Restricted</option>
+        <option value="Extraordinary">Extraordinary</option>
+      </select>
+      <select id="sortFilter">
+        <option value="default">Эрэмбэлэх</option>
+        <option value="low">Үнэ: Багаас их рүү</option>
+        <option value="high">Үнэ: Ихээс бага руу</option>
+        <option value="name">Нэрээр (A-Z)</option>
+      </select>
+      <div class="chips" id="wearChips">
+        <button class="chip active" data-wear="all">Бүгд</button>
+        <button class="chip" data-wear="Factory New">FN</button>
+        <button class="chip" data-wear="Minimal Wear">MW</button>
+        <button class="chip" data-wear="Field-Tested">FT</button>
+        <button class="chip" data-wear="Well-Worn">WW</button>
+      </div>
+    </section>
+
+    <div class="stats-bar">
+      <span id="resultCount">0 LISTINGS</span>
+      <span>Нийт бараа: <b id="statListings">0</b></span>
+    </div>
+
+    <div class="grid" id="productGrid"></div>
+  </main>
+  <section id="adminView">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <h2>Admin Dashboard</h2>
+      <div style="display:flex;gap:10px;">
+        <button class="chip active" data-admin-tab="products">Бараанууд</button>
+        <button class="chip" data-admin-tab="orders">Захиалгууд</button>
+        <button id="backMarket">← Дэлгүүр рүү буцах</button>
+      </div>
+    </div>
+
+    <div id="adminProducts" class="admin-grid">
+      <div class="card">
+        <h3 id="productFormTitle" style="margin-top:0;">Шинэ бараа нэмэх</h3>
+        <form id="productForm" style="display:flex;flex-direction:column;gap:10px;">
+          <input type="hidden" id="editProductId" />
+          <input type="text" id="pWeapon" placeholder="Зэвсэг (жнь: AK-47)" required />
+          <input type="text" id="pName" placeholder="Skin нэр (жнь: Redline)" required />
+          <select id="pCategory">
+            <option value="Rifle">Rifle</option>
+            <option value="Sniper">Sniper</option>
+            <option value="Pistol">Pistol</option>
+            <option value="Knife">Knife</option>
+            <option value="Gloves">Gloves</option>
+          </select>
+          <input type="number" id="pPrice" placeholder="Үнэ (₮)" required />
+          <select id="pRarity">
+            <option value="Covert">Covert</option>
+            <option value="Classified">Classified</option>
+            <option value="Restricted">Restricted</option>
+            <option value="Extraordinary">Extraordinary</option>
+          </select>
+          <select id="pWear">
+            <option value="Factory New">Factory New</option>
+            <option value="Minimal Wear">Minimal Wear</option>
+            <option value="Field-Tested">Field-Tested</option>
+            <option value="Well-Worn">Well-Worn</option>
+          </select>
+          <input type="number" step="0.000001" id="pFloat" placeholder="Float (жнь: 0.1523)" />
+          <input type="text" id="pImageUrl" placeholder="Зургийн линк (эсвэл доороос файл сонго)" />
+          <input type="file" id="pImage" accept="image/*" />
+          <textarea id="pDesc" placeholder="Тайлбар"></textarea>
+          <button type="submit" class="btn-primary">Хадгалах</button>
+          <button type="button" id="resetProductForm">Цэвэрлэх</button>
+          <button type="button" id="cancelEdit">Болих</button>
+          <small id="productMessage" style="color:#58a6ff;"></small>
+        </form>
+      </div>
+      <div class="card" style="overflow-x:auto;">
+        <table>
+          <thead><tr><th>Зэвсэг / Skin</th><th>Үнэ</th><th>Төлөв</th><th>Үйлдэл</th></tr></thead>
+          <tbody id="adminProductRows"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="adminOrders" class="card" hidden style="margin-top:20px;overflow-x:auto;">
+      <table>
+        <thead><tr><th>ID</th><th>Захиалагч</th><th>Холбоо барих</th><th>Нийт дүн</th><th>Төлөв</th></tr></thead>
+        <tbody id="adminOrderRows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <div class="overlay" id="overlay"></div>
+  <aside class="cart-drawer" id="cartDrawer">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <h3 style="margin:0;">Таны сагс</h3>
+      <button data-close>✕</button>
+    </div>
+    <div id="cartItems"></div>
+    <div>
+      <div style="display:flex;justify-content:space-between;margin-bottom:12px;">
+        <span>Нийт дүн:</span>
+        <b id="cartTotal">0₮</b>
+      </div>
+      <button class="btn-primary" style="width:100%;" id="checkoutBtn">Захиалга өгөх</button>
+    </div>
+  </aside>
+
+  <div class="modal" id="orderModal" aria-hidden="true">
+    <div class="modal-box">
+      <button data-close style="float:right;">✕</button>
+      <h3>Захиалга баталгаажуулах</h3>
+      <form id="orderForm" style="display:flex;flex-direction:column;gap:10px;">
+        <input type="text" id="buyerName" placeholder="Таны нэр" required />
+        <input type="text" id="buyerContact" placeholder="Утас эсвэл Steam Trade URL" required />
+        <textarea id="buyerNote" placeholder="Нэмэлт тайлбар"></textarea>
+        <button type="submit" class="btn-primary" id="orderSubmit">Захиалга илгээх</button>
+        <small id="orderMessage" style="color:#58a6ff;"></small>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal" id="detailModal" aria-hidden="true">
+    <div class="modal-box">
+      <button data-close style="float:right;">✕</button>
+      <div id="detailContent"></div>
+    </div>
+  </div>
+
+  <div class="modal" id="authModal" aria-hidden="true">
+    <div class="modal-box">
+      <button data-close style="float:right;">✕</button>
+      <div style="display:flex;gap:8px;margin-bottom:12px;">
+        <button type="button" class="chip active" data-auth-mode="login">Нэвтрэх</button>
+        <button type="button" class="chip" data-auth-mode="signup">Бүртгүүлэх</button>
+      </div>
+      <h3 id="authTitle" style="margin:0 0 6px;">Нэвтрэх</h3>
+      <p id="authSubtitle" style="font-size:13px;color:#8b949e;margin-top:0;"></p>
+      <form id="authForm" style="display:flex;flex-direction:column;gap:10px;">
+        <input type="email" id="authEmail" placeholder="Имэйл хаяг" required />
+        <input type="password" id="authPassword" placeholder="Нууц үг" required />
+        <button type="submit" class="btn-primary" id="authSubmit">НЭВТРЭХ</button>
+        <small id="authMessage" style="color:#58a6ff;"></small>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal" id="sellModal" aria-hidden="true">
+    <div class="modal-box">
+      <button data-close style="float:right;">✕</button>
+      <h3>Skin хэрхэн зарах вэ?</h3>
+      <p>Бүртгүүлж нэвтэрсний дараа өөрийн Steam Trade URL-ийг оруулан бараагаа байршуулах боломжтой.</p>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="app.js"></script>
+</body>
+</html>
